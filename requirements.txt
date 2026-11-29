@@ -2,3 +2,4 @@ fastapi==0.115.0
 uvicorn==0.30.6
 opencv-python-headless==4.10.0.84
 psutil==6.0.0
+av==19.0.2

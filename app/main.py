@@ -7,18 +7,28 @@ from fastapi.staticfiles import StaticFiles
 
 from fastapi import HTTPException
 
+from contextlib import asynccontextmanager
+
 import asyncio
 
 # TODO
 #  1. Zobaczyć PyAV do kompresji klatek do nagrywania klipów
-#  2. Dodać oznaczenia do obrazu z kamery - data godzina itp. 
 #  3. ustawienia - rozdzielczość, fps, cos jeszcze
 
-app = FastAPI()
+camera: VideoStream | None = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global camera
+    camera = VideoStream(source=0)  # "media/sample.mp4" - testowy plik.mp4; 0 - domyślna kamera
+    yield
+    if camera is not None:
+        camera.stop()
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
-
-camera = VideoStream(source=0) # "media/sample.mp4" - testowy plik.mp4; 0 - obraz z domyślnej kamery
 
 @app.get("/")
 def test():
@@ -52,6 +62,19 @@ def take_snapshot():
         raise HTTPException(status_code=500, detail="Nie udało się zapisać klatki.")
     else:
         return {"status": "ok", "file_name": file_name}
+        
+
+@app.post("/api/clip")
+def save_clip():
+    if camera is None:
+        raise HTTPException(status_code=503, detail="Kamera nie jest zainicjalizowana.")
+
+    file_name = camera.save_clip()
+
+    if file_name is None:
+        raise HTTPException(status_code=500, detail="Nie udało się zapisać klipu.")
+
+    return {"status": "ok", "file_name": file_name}
 
 
 async def mjpeg_generator(): 
