@@ -4,12 +4,15 @@ from app.telemetry import get_system_stats
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-
 from fastapi import HTTPException
 
 from contextlib import asynccontextmanager
 
-import asyncio
+from datetime import datetime
+
+from pathlib import Path
+
+import asyncio, os
 
 # TODO
 #  1. Zobaczyć PyAV do kompresji klatek do nagrywania klipów
@@ -29,6 +32,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+os.makedirs("media", exist_ok=True)
+app.mount("/media", StaticFiles(directory="media"), name="media")
 
 @app.get("/")
 def test():
@@ -75,6 +81,28 @@ def save_clip():
         raise HTTPException(status_code=500, detail="Nie udało się zapisać klipu.")
 
     return {"status": "ok", "file_name": file_name}
+
+
+@app.get("/api/media")
+def list_media():
+    media_dir = Path("media")
+    if not media_dir.exists():
+        return []
+
+    items = []
+    files = sorted(media_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True)
+    for f in files:
+        if not f.is_file() or f.name == "sample.mp4":
+            continue
+        ext = f.suffix.lower()
+        if ext in (".jpg", ".mp4"):
+            items.append({
+                "name": f.name,
+                "type": "clip" if ext == ".mp4" else "photo",
+                "url": f"/media/{f.name}",
+                "created": datetime.fromtimestamp(f.stat().st_mtime).isoformat(),
+            })
+    return items
 
 
 async def mjpeg_generator(): 
