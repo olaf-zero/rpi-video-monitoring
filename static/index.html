@@ -2,9 +2,74 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Monitoring</title>
+    <link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 <body>
-    <img src="/video_feed" alt="Video">
+    <header class="topbar">
+        <h1>Monitoring</h1>
+        <p id="conn" class="conn" data-state="wait">Łączenie z kamerą</p>
+    </header>
+
+    <main class="layout">
+        <section class="viewer" aria-label="Podgląd z kamery">
+            <div class="frame" id="frame">
+                <img id="feed" src="/video_feed" alt="Podgląd na żywo z kamery">
+                <div id="nosignal" class="nosignal" hidden>
+                    <p>Brak obrazu z kamery.</p>
+                    <p>Sprawdź, czy kamera jest podłączona. Próbuję ponownie co 3 sekundy.</p>
+                </div>
+            </div>
+            <div class="actions">
+                <button id="btn-snap" type="button" class="primary">Zrób zdjęcie</button>
+                <button id="btn-clip" type="button">Zapisz ostatnie 10 s</button>
+                <button id="btn-full" type="button">Pełny ekran</button>
+                <p id="toast" role="status" aria-live="polite"></p>
+            </div>
+        </section>
+
+        <aside class="stats" aria-label="Stan Raspberry Pi">
+            <h2>Stan Raspberry Pi</h2>
+            <dl>
+                <div class="stat">
+                    <dt>Procesor</dt>
+                    <dd id="cpu-val">–</dd>
+                    <div class="bar"><span id="cpu-bar"></span></div>
+                </div>
+                <div class="stat">
+                    <dt>Pamięć RAM</dt>
+                    <dd id="ram-val">–</dd>
+                    <div class="bar"><span id="ram-bar"></span></div>
+                </div>
+                <div class="stat">
+                    <dt>Dysk</dt>
+                    <dd id="disk-val">–</dd>
+                    <div class="bar"><span id="disk-bar"></span></div>
+                </div>
+                <div class="stat" id="temp-row" hidden>
+                    <dt>Temperatura</dt>
+                    <dd id="temp-val">–</dd>
+                    <div class="bar"><span id="temp-bar"></span></div>
+                </div>
+            </dl>
+            <p id="stats-note" class="note" hidden>Dane przykładowe. Serwer nie odpowiada na /api/telemetry.</p>
+        </aside>
+    </main>
+
+    <section class="gallery" aria-label="Galeria">
+        <div class="gallery-head">
+            <h2>Zapisane zdjęcia i klipy</h2>
+            <div class="filters" role="group" aria-label="Filtr galerii">
+                <button type="button" data-filter="all" aria-pressed="true">Wszystko</button>
+                <button type="button" data-filter="photo" aria-pressed="false">Zdjęcia</button>
+                <button type="button" data-filter="clip" aria-pressed="false">Klipy</button>
+            </div>
+        </div>
+        <p id="gallery-empty" class="note" hidden>Nic tu jeszcze nie ma. Zrób zdjęcie albo zapisz klip.</p>
+        <ul id="gallery-list"></ul>
+    </section>
+
+    <script src="/static/app.js?v=3"></script>
 </body>
 </html>
